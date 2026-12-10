@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HostGate — Access Control Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-200">
+    <div id="toastInner" class="px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium flex items-center gap-2.5 bg-slate-900 border-slate-700 text-slate-100"></div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Left: HostGate Shield Logo & Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/25 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          </svg>
+        </div>
+        <span class="font-bold text-lg tracking-tight text-white">HostGate</span>
+      </div>
+
+      <!-- Right: User Portal & Host Admin Navigation Tabs -->
+      <nav class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button id="tabPortalBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition bg-indigo-600 text-white shadow">
+          User Portal
+        </button>
+        <button id="tabAdminBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+          <span>Host Admin</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+
+    <!-- ==================== 1. USER PORTAL VIEW ==================== -->
+    <section id="portalView" class="max-w-lg mx-auto mt-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div class="text-center mb-6">
+          <h1 class="text-2xl font-bold tracking-tight text-white">Verify Your Access</h1>
+          <p class="text-slate-400 text-sm mt-1.5">Enter the User ID assigned to you by the host to check your permissions.</p>
+        </div>
+
+        <form id="verifyForm" class="space-y-4">
+          <div>
+            <label for="lookupIdInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Assigned User ID</label>
+            <div class="relative">
+              <input
+                type="text"
+                id="lookupIdInput"
+                placeholder="e.g., USR-4829"
+                required
+                autocomplete="off"
+                class="w-full mono uppercase bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl pl-4 pr-11 py-3 text-base text-white placeholder-slate-600 outline-none transition"
+              />
+              <button
+                type="button"
+                data-toggle-visibility="lookupIdInput"
+                aria-label="Toggle User ID visibility"
+                title="Show or hide User ID"
+                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-indigo-400 transition"
+              >
+                <svg class="w-5 h-5 eye-open" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <svg class="w-5 h-5 eye-closed hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            id="verifyBtn"
+            class="w-full bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2"
+          >
+            <span>Check Access</span>
+          </button>
+        </form>
+
+        <!-- Verification Result Card -->
+        <div id="verifyResult" class="hidden mt-6 pt-6 border-t border-slate-800"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. HOST ADMIN VIEW ==================== -->
+    <section id="adminView" class="hidden">
+
+      <!-- 2A. Local Mode: Create Host Account Card -->
+      <div id="localSetupCard" class="hidden max-w-md mx-auto mt-6 bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div class="text-center mb-6">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+            </svg>
+          </div>
+          <h2 class="text-xl font-bold text-white">Create Host Account</h2>
+          <p class="text-slate-400 text-sm mt-1">Set up your Host ID and password to manage user access.</p>
+        </div>
+
+        <form id="localSetupForm" class="space-y-4">
+          <div>
+            <label for="setupHostId" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Host ID / Username</label>
+            <input
+              type="text"
+              id="setupHostId"
+              required
+              autocomplete="username"
+              placeholder="e.g., host-admin"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="setupHostPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Host Password</label>
+            <div class="relative">
+              <input
+                type="password"
+                id="setupHostPassword"
+                required
+                minlength="4"
+                autocomplete="new-password"
+                placeholder="Create a password"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl pl-4 pr-11 py-2.5 text-sm text-white outline-none"
+              />
+              <button
+                type="button"
+                data-toggle-visibility="setupHostPassword"
+                aria-label="Toggle password visibility"
+                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-indigo-400 transition"
+              >
+                <svg class="w-5 h-5 eye-open hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <svg class="w-5 h-5 eye-closed" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="setupHostConfirmPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Confirm Password</label>
+            <div class="relative">
+              <input
+                type="password"
+                id="setupHostConfirmPassword"
+                required
+                minlength="4"
+                autocomplete="new-password"
+                placeholder="Re-enter password"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl pl-4 pr-11 py-2.5 text-sm text-white outline-none"
+              />
+              <button
+                type="button"
+                data-toggle-visibility="setupHostConfirmPassword"
+                aria-label="Toggle confirm password visibility"
+                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-indigo-400 transition"
+              >
+                <svg class="w-5 h-5 eye-open hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <svg class="w-5 h-5 eye-closed" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <p id="localSetupError" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2"></p>
+
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl transition shadow-lg shadow-indigo-600/20">
+            Create Host Account &amp; Open Dashboard
+          </button>
+        </form>
+      </div>
+
+      <!-- 2B. Local Mode: Host Sign In Card -->
+      <div id="localLoginCard" class="hidden max-w-md mx-auto mt-6 bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div class="text-center mb-6">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+          </div>
+          <h2 class="text-xl font-bold text-white">Host Sign In</h2>
+          <p class="text-slate-400 text-sm mt-1">Enter your Host ID and password to unlock host controls.</p>
+        </div>
+
+        <form id="localLoginForm" class="space-y-4">
+          <div>
+            <label for="localLoginId" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Host ID / Username</label>
+            <input
+              type="text"
+              id="localLoginId"
+              required
+              autocomplete="username"
+              placeholder="Your Host ID"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="localLoginPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Host Password</label>
+            <div class="relative">
+              <input
+                type="password"
+                id="localLoginPassword"
+                required
+                autocomplete="current-password"
+                placeholder="••••••••"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl pl-4 pr-11 py-2.5 text-sm text-white outline-none"
+              />
+              <button
+                type="button"
+                data-toggle-visibility="localLoginPassword"
+                aria-label="Toggle password visibility"
+                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-indigo-400 transition"
+              >
+                <svg class="w-5 h-5 eye-open hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <svg class="w-5 h-5 eye-closed" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <p id="localLoginError" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2"></p>
+
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl transition shadow-lg shadow-indigo-600/20">
+            Unlock Host Controls
+          </button>
+        </form>
+
+        <div class="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between text-xs">
+          <span class="text-slate-500">Forgot your local password?</span>
+          <button type="button" id="resetLocalHostBtn" class="text-rose-400 hover:text-rose-300 font-medium transition">
+            Reset Local Host
+          </button>
+        </div>
+      </div>
+
+      <!-- 2C. Firebase Cloud Mode: Host Authentication Card -->
+      <div id="firebaseLoginCard" class="hidden max-w-md mx-auto mt-6 bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div class="text-center mb-6">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+            </svg>
+          </div>
+          <h2 class="text-xl font-bold text-white">Host Authentication</h2>
+          <p class="text-slate-400 text-sm mt-1">Sign in with your authorized host email and password.</p>
+        </div>
+
+        <form id="firebaseLoginForm" class="space-y-4">
+          <div>
+            <label for="fbHostEmail" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Host Email</label>
+            <input
+              type="email"
+              id="fbHostEmail"
+              required
+              autocomplete="email"
+              placeholder="you@example.com"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="fbHostPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Password</label>
+            <div class="relative">
+              <input
+                type="password"
+                id="fbHostPassword"
+                required
+                autocomplete="current-password"
+                placeholder="••••••••"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl pl-4 pr-11 py-2.5 text-sm text-white outline-none"
+              />
+              <button
+                type="button"
+                data-toggle-visibility="fbHostPassword"
+                aria-label="Toggle password visibility"
+                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-indigo-400 transition"
+              >
+                <svg class="w-5 h-5 eye-open hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <svg class="w-5 h-5 eye-closed" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <p id="fbLoginError" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2"></p>
+
+          <button type="submit" id="fbLoginBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl transition shadow-lg shadow-indigo-600/20">
+            Unlock Host Controls
+          </button>
+        </form>
+      </div>
+
+      <!-- 2D. HOST DASHBOARD (#hostDashboard) -->
+      <div id="hostDashboard" class="hidden space-y-6">
+
+        <!-- Host Status Bar -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+            <div>
+              <p class="text-sm font-medium text-white">
+                Authenticated as <span id="signedInHostLabel" class="text-indigo-400 font-semibold"></span>
+              </p>
+              <p id="dashboardSubtext" class="text-xs text-slate-400">Manage user IDs, roles, and access permissions.</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            id="signOutBtn"
+            class="self-start sm:self-auto px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition"
+          >
+            Lock &amp; Sign Out
+          </button>
+        </div>
+
+        <!-- 3 Overview Stat Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Users</p>
+            <p id="statTotal" class="text-3xl font-bold text-white mt-1">0</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Active Access</p>
+            <p id="statActive" class="text-3xl font-bold text-emerald-400 mt-1">0</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-rose-400">Revoked</p>
+            <p id="statRevoked" class="text-3xl font-bold text-rose-400 mt-1">0</p>
+          </div>
+        </div>
+
+        <!-- Two-Column Main Grid: Add New User + Authorized Users -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- Left Column: Add New User Card -->
+          <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-6">
+            <h3 class="text-lg font-bold text-white mb-4">Add New User</h3>
+            <form id="addUserForm" class="space-y-4">
+              <div>
+                <label for="newUserName" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">User Name / Label</label>
+                <input
+                  type="text"
+                  id="newUserName"
+                  required
+                  placeholder="e.g., Alex Rivera"
+                  class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="newUserId" class="text-xs font-semibold uppercase tracking-wider text-slate-400">User ID</label>
+                  <button type="button" id="generateIdBtn" class="text-xs font-medium text-indigo-400 hover:text-indigo-300 transition">
+                    ↻ Auto-ID
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  id="newUserId"
+                  required
+                  placeholder="USR-1024"
+                  class="w-full mono uppercase bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="newUserRole" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Role</label>
+                <select
+                  id="newUserRole"
+                  class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                >
+                  <option value="Member">Member</option>
+                  <option value="VIP">VIP</option>
+                  <option value="Moderator">Moderator</option>
+                  <option value="Contractor">Contractor</option>
+                  <option value="Guest">Guest</option>
+                </select>
+              </div>
+
+              <div>
+                <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Permissions</span>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer hover:border-slate-700">
+                    <input type="checkbox" value="Read Access" checked class="perm-checkbox rounded text-indigo-600 focus:ring-0 bg-slate-900 border-slate-700" />
+                    <span>Read Access</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer hover:border-slate-700">
+                    <input type="checkbox" value="Write / Upload" class="perm-checkbox rounded text-indigo-600 focus:ring-0 bg-slate-900 border-slate-700" />
+                    <span>Write / Upload</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer hover:border-slate-700">
+                    <input type="checkbox" value="API / Tools" class="perm-checkbox rounded text-indigo-600 focus:ring-0 bg-slate-900 border-slate-700" />
+                    <span>API / Tools</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer hover:border-slate-700">
+                    <input type="checkbox" value="Download" class="perm-checkbox rounded text-indigo-600 focus:ring-0 bg-slate-900 border-slate-700" />
+                    <span>Download</span>
+                  </label>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                id="addUserBtn"
+                class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl transition shadow-lg shadow-indigo-600/20"
+              >
+                + Grant &amp; Save User
+              </button>
+            </form>
+          </div>
+
+          <!-- Right Column: Authorized Users Table Card -->
+          <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <h3 class="text-lg font-bold text-white">Authorized Users</h3>
+              <input
+                type="text"
+                id="searchUsersInput"
+                placeholder="Search name, ID, or role..."
+                class="sm:w-64 bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none"
+              />
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-800 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    <th class="pb-3 pr-4">User</th>
+                    <th class="pb-3 px-4">User ID</th>
+                    <th class="pb-3 px-4">Permissions</th>
+                    <th class="pb-3 px-4">Access</th>
+                    <th class="pb-3 pl-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody" class="divide-y divide-slate-800/70 text-sm">
+                  <tr>
+                    <td colspan="5" class="py-8 text-center text-slate-500">No users added yet.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit User Modal -->
+  <div id="editModal" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Edit User Access</h3>
+        <button type="button" id="closeEditModal" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="editUserForm" class="space-y-4">
+        <input type="hidden" id="editUserIdHidden" />
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">User ID (Locked)</label>
+          <input type="text" id="editUserIdDisplay" disabled class="w-full mono bg-slate-950/60 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-400" />
+        </div>
+        <div>
+          <label for="editUserName" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">User Name</label>
+          <input type="text" id="editUserName" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label for="editUserRole" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Role</label>
+          <select id="editUserRole" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white outline-none">
+            <option value="Member">Member</option>
+            <option value="VIP">VIP</option>
+            <option value="Moderator">Moderator</option>
+            <option value="Contractor">Contractor</option>
+            <option value="Guest">Guest</option>
+          </select>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Permissions</span>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Read Access" class="edit-perm-checkbox rounded text-indigo-600 bg-slate-900 border-slate-700" />
+              <span>Read Access</span>
+            </label>
+            <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Write / Upload" class="edit-perm-checkbox rounded text-indigo-600 bg-slate-900 border-slate-700" />
+              <span>Write / Upload</span>
+            </label>
+            <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="API / Tools" class="edit-perm-checkbox rounded text-indigo-600 bg-slate-900 border-slate-700" />
+              <span>API / Tools</span>
+            </label>
+            <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
+              <input type="checkbox" value="Download" class="edit-perm-checkbox rounded text-indigo-600 bg-slate-900 border-slate-700" />
+              <span>Download</span>
+            </label>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelEditBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-200">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase Modular SDK (v13.4.0) & Application Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+    // =========================================================================
+    //  PASTE YOUR FIREBASE CONFIG BELOW (Replace the placeholder values)
+    //  Once replaced, HostGate automatically switches to Firebase Cloud Mode!
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    // =========================================================================
+
+    const isFirebaseMode = Boolean(
+      firebaseConfig &&
+      firebaseConfig.apiKey &&
+      firebaseConfig.apiKey.trim() !== "" &&
+      firebaseConfig.apiKey !== "YOUR_API_KEY"
+    );
+
+    // Safe Storage Wrapper (Uses localStorage with automatic in-memory fallback)
+    const safeStorage = (() => {
+      const memory = new Map();
+      let canUseLocal = false;
+      try {
+        const probe = "__hostgate_probe__";
+        window.localStorage.setItem(probe, "1");
+        window.localStorage.removeItem(probe);
+        canUseLocal = true;
+      } catch (_) {
+        canUseLocal = false;
+      }
+      return {
+        getItem(key) {
+          if (canUseLocal) {
+            try { return window.localStorage.getItem(key); } catch (_) {}
+          }
+          return memory.has(key) ? memory.get(key) : null;
+        },
+        setItem(key, val) {
+          memory.set(key, String(val));
+          if (canUseLocal) {
+            try { window.localStorage.setItem(key, String(val)); } catch (_) {}
+          }
+        },
+        removeItem(key) {
+          memory.delete(key);
+          if (canUseLocal) {
+            try { window.localStorage.removeItem(key); } catch (_) {}
+          }
+        }
+      };
+    })();
+
+    const LOCAL_HOST_KEY = "hostgate_local_host_v1";
+    const LOCAL_USERS_KEY = "hostgate_local_users_v1";
+
+    let auth = null;
+    let db = null;
+    let unsubscribeUsers = null;
+    let allUsers = [];
+    let isLocalUnlocked = false;
+
+    if (isFirebaseMode) {
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    } else {
+      try {
+        const savedUsers = safeStorage.getItem(LOCAL_USERS_KEY);
+        allUsers = savedUsers ? JSON.parse(savedUsers) : [];
+      } catch (_) {
+        allUsers = [];
+      }
+    }
+
+    // Utility: Escape HTML to prevent XSS
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Utility: Copy to Clipboard (with execCommand fallback for iframes)
+    async function copyToClipboard(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      }
+    }
+
+    // Utility: Toast Notification
+    let toastTimer = null;
+    function showToast(message, type = "info") {
+      const toast = document.getElementById("toast");
+      const inner = document.getElementById("toastInner");
+      const colors = {
+        success: "bg-emerald-950/95 border-emerald-700 text-emerald-200",
+        error: "bg-rose-950/95 border-rose-700 text-rose-200",
+        info: "bg-slate-900 border-slate-700 text-slate-100"
+      };
+      inner.className = `px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium flex items-center gap-2.5 ${colors[type] || colors.info}`;
+      inner.textContent = message;
+      toast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add("hidden"), 3200);
+    }
+
+    // Utility: Generate Random User ID (USR-XXXX)
+    function generateUserId() {
+      const num = Math.floor(1000 + Math.random() * 9000);
+      return `USR-${num}`;
+    }
+
+    document.getElementById("newUserId").value = generateUserId();
+    document.getElementById("generateIdBtn").addEventListener("click", () => {
+      document.getElementById("newUserId").value = generateUserId();
+    });
+
+    // Show / Hide Visibility Toggles for Passwords & Assigned User ID
+    document.querySelectorAll("[data-toggle-visibility]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.getAttribute("data-toggle-visibility");
+        const input = document.getElementById(targetId);
+        if (!input) return;
+
+        const eyeOpen = btn.querySelector(".eye-open");
+        const eyeClosed = btn.querySelector(".eye-closed");
+        const isCurrentlyHidden = input.type === "password";
+
+        input.type = isCurrentlyHidden ? "text" : "password";
+        if (eyeOpen && eyeClosed) {
+          eyeOpen.classList.toggle("hidden", !isCurrentlyHidden);
+          eyeClosed.classList.toggle("hidden", isCurrentlyHidden);
+        }
+      });
+    });
+
+    // Tab Navigation
+    const tabPortalBtn = document.getElementById("tabPortalBtn");
+    const tabAdminBtn = document.getElementById("tabAdminBtn");
+    const portalView = document.getElementById("portalView");
+    const adminView = document.getElementById("adminView");
+
+    function switchTab(tab) {
+      if (tab === "portal") {
+        portalView.classList.remove("hidden");
+        adminView.classList.add("hidden");
+        tabPortalBtn.className = "px-3.5 py-1.5 rounded-lg text-sm font-medium transition bg-indigo-600 text-white shadow";
+        tabAdminBtn.className = "px-3.5 py-1.5 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white flex items-center gap-1.5";
+      } else {
+        portalView.classList.add("hidden");
+        adminView.classList.remove("hidden");
+        tabAdminBtn.className = "px-3.5 py-1.5 rounded-lg text-sm font-medium transition bg-indigo-600 text-white shadow flex items-center gap-1.5";
+        tabPortalBtn.className = "px-3.5 py-1.5 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white";
+        syncAdminView();
+      }
+    }
+
+    tabPortalBtn.addEventListener("click", () => switchTab("portal"));
+    tabAdminBtn.addEventListener("click", () => switchTab("admin"));
+
+    // ==================== ADMIN STATE CONTROLLER ====================
+    const localSetupCard = document.getElementById("localSetupCard");
+    const localLoginCard = document.getElementById("localLoginCard");
+    const firebaseLoginCard = document.getElementById("firebaseLoginCard");
+    const hostDashboard = document.getElementById("hostDashboard");
+    const signedInHostLabel = document.getElementById("signedInHostLabel");
+    const dashboardSubtext = document.getElementById("dashboardSubtext");
+
+    function getLocalHostAccount() {
+      try {
+        const raw = safeStorage.getItem(LOCAL_HOST_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveLocalUsers() {
+      safeStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(allUsers));
+    }
+
+    function syncAdminView() {
+      localSetupCard.classList.add("hidden");
+      localLoginCard.classList.add("hidden");
+      firebaseLoginCard.classList.add("hidden");
+      hostDashboard.classList.add("hidden");
+
+      if (isFirebaseMode) {
+        const currentUser = auth ? auth.currentUser : null;
+        if (currentUser) {
+          hostDashboard.classList.remove("hidden");
+          signedInHostLabel.textContent = currentUser.email || "Host";
+          dashboardSubtext.textContent = "Cloud sync active — changes update across all networks in real time.";
+          renderUsers();
+        } else {
+          firebaseLoginCard.classList.remove("hidden");
+        }
+      } else {
+        const localHost = getLocalHostAccount();
+        if (!localHost) {
+          localSetupCard.classList.remove("hidden");
+        } else if (!isLocalUnlocked) {
+          localLoginCard.classList.remove("hidden");
+        } else {
+          hostDashboard.classList.remove("hidden");
+          signedInHostLabel.textContent = localHost.hostId;
+          dashboardSubtext.textContent = "Local mode active — manage user IDs, roles, and access permissions.";
+          renderUsers();
+        }
+      }
+    }
+
+    // ==================== LOCAL HOST SETUP & LOGIN ====================
+    document.getElementById("localSetupForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const hostId = document.getElementById("setupHostId").value.trim();
+      const password = document.getElementById("setupHostPassword").value;
+      const confirmPass = document.getElementById("setupHostConfirmPassword").value;
+      const errBox = document.getElementById("localSetupError");
+
+      errBox.classList.add("hidden");
+
+      if (!hostId || password.length < 4) {
+        errBox.textContent = "Enter a Host ID and a password of at least 4 characters.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      if (password !== confirmPass) {
+        errBox.textContent = "Passwords do not match.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      safeStorage.setItem(LOCAL_HOST_KEY, JSON.stringify({ hostId, password }));
+      isLocalUnlocked = true;
+      document.getElementById("setupHostPassword").value = "";
+      document.getElementById("setupHostConfirmPassword").value = "";
+      syncAdminView();
+      showToast("Host account created and dashboard unlocked.", "success");
+    });
+
+    document.getElementById("localLoginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const enteredId = document.getElementById("localLoginId").value.trim();
+      const enteredPass = document.getElementById("localLoginPassword").value;
+      const errBox = document.getElementById("localLoginError");
+      const savedHost = getLocalHostAccount();
+
+      errBox.classList.add("hidden");
+
+      if (savedHost && enteredId === savedHost.hostId && enteredPass === savedHost.password) {
+        isLocalUnlocked = true;
+        document.getElementById("localLoginPassword").value = "";
+        syncAdminView();
+        showToast("Host controls unlocked.", "success");
+      } else {
+        errBox.textContent = "Invalid Host ID or password.";
+        errBox.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("resetLocalHostBtn").addEventListener("click", () => {
+      safeStorage.removeItem(LOCAL_HOST_KEY);
+      isLocalUnlocked = false;
+      document.getElementById("localLoginId").value = "";
+      document.getElementById("localLoginPassword").value = "";
+      document.getElementById("localLoginError").classList.add("hidden");
+      syncAdminView();
+      showToast("Local host credentials cleared. Create a new host account.", "info");
+    });
+
+    // ==================== FIREBASE HOST AUTHENTICATION ====================
+    document.getElementById("firebaseLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isFirebaseMode || !auth) return;
+
+      const email = document.getElementById("fbHostEmail").value.trim();
+      const password = document.getElementById("fbHostPassword").value;
+      const errBox = document.getElementById("fbLoginError");
+      const loginBtn = document.getElementById("fbLoginBtn");
+
+      errBox.classList.add("hidden");
+      loginBtn.disabled = true;
+      loginBtn.textContent = "Signing in...";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        document.getElementById("fbHostPassword").value = "";
+        showToast("Host controls unlocked.", "success");
+      } catch (err) {
+        errBox.textContent = "Invalid host email or password.";
+        errBox.classList.remove("hidden");
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Unlock Host Controls";
+      }
+    });
+
+    document.getElementById("signOutBtn").addEventListener("click", async () => {
+      if (isFirebaseMode && auth) {
+        await signOut(auth);
+        showToast("Host dashboard locked.", "info");
+      } else {
+        isLocalUnlocked = false;
+        syncAdminView();
+        showToast("Host dashboard locked.", "info");
+      }
+    });
+
+    if (isFirebaseMode && auth) {
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          startFirestoreListener();
+        } else {
+          if (unsubscribeUsers) {
+            unsubscribeUsers();
+            unsubscribeUsers = null;
+          }
+          allUsers = [];
+        }
+        syncAdminView();
+      });
+    } else {
+      syncAdminView();
+    }
+
+    // ==================== FIRESTORE REAL-TIME SYNC ====================
+    function startFirestoreListener() {
+      if (unsubscribeUsers) unsubscribeUsers();
+      unsubscribeUsers = onSnapshot(
+        collection(db, "users"),
+        (snapshot) => {
+          allUsers = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderUsers();
+        },
+        (err) => {
+          console.error(err);
+          showToast("Failed to sync users. Verify Firestore rules.", "error");
+        }
+      );
+    }
+
+    // ==================== USER PORTAL VERIFICATION ====================
+    document.getElementById("verifyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rawId = document.getElementById("lookupIdInput").value.trim().toUpperCase();
+      if (!rawId) return;
+
+      const btn = document.getElementById("verifyBtn");
+      const resultBox = document.getElementById("verifyResult");
+      btn.disabled = true;
+      btn.textContent = "Checking...";
+
+      try {
+        let userData = null;
+        let exists = false;
+
+        if (isFirebaseMode && db) {
+          const snap = await getDoc(doc(db, "users", rawId));
+          exists = snap.exists();
+          if (exists) userData = snap.data();
+        } else {
+          const found = allUsers.find((u) => u.id.toUpperCase() === rawId);
+          exists = Boolean(found);
+          userData = found || null;
+        }
+
+        resultBox.classList.remove("hidden");
+
+        if (exists && userData && userData.active === true) {
+          const permsHtml = (userData.permissions || []).length
+            ? userData.permissions
+                .map(
+                  (p) =>
+                    `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-medium">${escapeHtml(p)}</span>`
+                )
+                .join("")
+            : `<span class="text-xs text-slate-400">Standard Access</span>`;
+
+          resultBox.innerHTML = `
+            <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-5">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">&#10003;</div>
+                <div>
+                  <h3 class="font-bold text-emerald-300">Access Granted</h3>
+                  <p class="text-xs text-emerald-200/70 mono">${escapeHtml(rawId)}</p>
+                </div>
+              </div>
+              <div class="space-y-2 text-sm border-t border-emerald-500/20 pt-3 mt-3">
+                <div class="flex justify-between"><span class="text-slate-400">Assigned To:</span><span class="font-semibold text-white">${escapeHtml(userData.name)}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Role:</span><span class="font-semibold text-indigo-300">${escapeHtml(userData.role)}</span></div>
+                <div class="pt-1">
+                  <span class="block text-slate-400 text-xs mb-1.5">Granted Permissions:</span>
+                  <div class="flex flex-wrap gap-1.5">${permsHtml}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          const reason = exists
+            ? "Your access has been revoked by the host."
+            : "User ID not found in the host directory.";
+          resultBox.innerHTML = `
+            <div class="rounded-xl bg-rose-500/10 border border-rose-500/30 p-5">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center font-bold">&#10005;</div>
+                <div>
+                  <h3 class="font-bold text-rose-300">Access Denied</h3>
+                  <p class="text-xs text-rose-200/80 mt-0.5">${reason} Contact the host for assistance.</p>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("Verification failed. Check connection and rules.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Check Access";
+      }
+    });
+
+    // ==================== DASHBOARD RENDER & CRUD ====================
+    function renderUsers() {
+      const query = document.getElementById("searchUsersInput").value.trim().toLowerCase();
+      const tbody = document.getElementById("usersTableBody");
+
+      const activeCount = allUsers.filter((u) => u.active).length;
+      document.getElementById("statTotal").textContent = allUsers.length;
+      document.getElementById("statActive").textContent = activeCount;
+      document.getElementById("statRevoked").textContent = allUsers.length - activeCount;
+
+      const filtered = allUsers.filter(
+        (u) =>
+          (u.name || "").toLowerCase().includes(query) ||
+          (u.id || "").toLowerCase().includes(query) ||
+          (u.role || "").toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500">No matching users found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((u) => {
+          const perms =
+            (u.permissions || [])
+              .map(
+                (p) =>
+                  `<span class="inline-block px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-xs mr-1 mb-1">${escapeHtml(p)}</span>`
+              )
+              .join("") || `<span class="text-xs text-slate-500">None</span>`;
+
+          return `
+            <tr class="hover:bg-slate-800/30 transition">
+              <td class="py-3.5 pr-4">
+                <div class="font-semibold text-white">${escapeHtml(u.name)}</div>
+                <div class="text-xs text-indigo-400">${escapeHtml(u.role)}</div>
+              </td>
+              <td class="py-3.5 px-4">
+                <button type="button" data-copy="${escapeHtml(u.id)}" class="copy-id-btn mono text-xs bg-slate-950 hover:bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-200 transition" title="Click to copy ID">
+                  ${escapeHtml(u.id)} &#9112;
+                </button>
+              </td>
+              <td class="py-3.5 px-4 max-w-xs">${perms}</td>
+              <td class="py-3.5 px-4">
+                <button type="button" data-toggle="${escapeHtml(u.id)}" data-active="${u.active}" class="toggle-access-btn px-2.5 py-1 rounded-full text-xs font-semibold transition ${
+                  u.active
+                    ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25"
+                    : "bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25"
+                }">
+                  ${u.active ? "&#9679; Active" : "&#9675; Revoked"}
+                </button>
+              </td>
+              <td class="py-3.5 pl-4 text-right space-x-2 whitespace-nowrap">
+                <button type="button" data-edit="${escapeHtml(u.id)}" class="edit-user-btn text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg transition">Edit</button>
+                <button type="button" data-delete="${escapeHtml(u.id)}" class="delete-user-btn text-xs font-medium text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 px-2.5 py-1.5 rounded-lg transition">Delete</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    document.getElementById("searchUsersInput").addEventListener("input", renderUsers);
+
+    // Add New User
+    document.getElementById("addUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("newUserName").value.trim();
+      const userId = document.getElementById("newUserId").value.trim().toUpperCase();
+      const role = document.getElementById("newUserRole").value;
+      const permissions = Array.from(document.querySelectorAll(".perm-checkbox:checked")).map((cb) => cb.value);
+
+      if (!name || !userId) return;
+
+      const addBtn = document.getElementById("addUserBtn");
+      addBtn.disabled = true;
+      addBtn.textContent = "Saving...";
+
+      try {
+        if (isFirebaseMode && db) {
+          const userRef = doc(db, "users", userId);
+          const existing = await getDoc(userRef);
+          if (existing.exists()) {
+            showToast(`ID ${userId} already exists. Generate a new ID.`, "error");
+            return;
+          }
+
+          await setDoc(userRef, {
+            name,
+            role,
+            permissions,
+            active: true,
+            createdAt: serverTimestamp()
+          });
+        } else {
+          if (allUsers.some((u) => u.id.toUpperCase() === userId)) {
+            showToast(`ID ${userId} already exists. Generate a new ID.`, "error");
+            return;
+          }
+          allUsers.unshift({
+            id: userId,
+            name,
+            role,
+            permissions,
+            active: true
+          });
+          saveLocalUsers();
+          renderUsers();
+        }
+
+        document.getElementById("newUserName").value = "";
+        document.getElementById("newUserId").value = generateUserId();
+        showToast(`Added ${name} (${userId})`, "success");
+      } catch (err) {
+        console.error(err);
+        showToast("Permission denied. Verify your host credentials and rules.", "error");
+      } finally {
+        addBtn.disabled = false;
+        addBtn.textContent = "+ Grant & Save User";
+      }
+    });
+
+    // Table Action Delegation (Copy ID, Toggle Status, Edit, Delete)
+    document.getElementById("usersTableBody").addEventListener("click", async (e) => {
+      const copyBtn = e.target.closest(".copy-id-btn");
+      if (copyBtn) {
+        const id = copyBtn.dataset.copy;
+        await copyToClipboard(id);
+        showToast(`Copied ${id} to clipboard`, "info");
+        return;
+      }
+
+      const toggleBtn = e.target.closest(".toggle-access-btn");
+      if (toggleBtn) {
+        const id = toggleBtn.dataset.toggle;
+        const currentActive = toggleBtn.dataset.active === "true";
+        try {
+          if (isFirebaseMode && db) {
+            await updateDoc(doc(db, "users", id), { active: !currentActive });
+          } else {
+            const target = allUsers.find((u) => u.id === id);
+            if (target) {
+              target.active = !currentActive;
+              saveLocalUsers();
+              renderUsers();
+            }
+          }
+          showToast(`${id} is now ${!currentActive ? "Active" : "Revoked"}`, "success");
+        } catch (err) {
+          showToast("Failed to update access status.", "error");
+        }
+        return;
+      }
+
+      const editBtn = e.target.closest(".edit-user-btn");
+      if (editBtn) {
+        const user = allUsers.find((u) => u.id === editBtn.dataset.edit);
+        if (!user) return;
+        document.getElementById("editUserIdHidden").value = user.id;
+        document.getElementById("editUserIdDisplay").value = user.id;
+        document.getElementById("editUserName").value = user.name;
+        document.getElementById("editUserRole").value = user.role;
+        document.querySelectorAll(".edit-perm-checkbox").forEach((cb) => {
+          cb.checked = (user.permissions || []).includes(cb.value);
+        });
+        document.getElementById("editModal").classList.remove("hidden");
+        return;
+      }
+
+      const deleteBtn = e.target.closest(".delete-user-btn");
+      if (deleteBtn) {
+        const id = deleteBtn.dataset.delete;
+        try {
+          if (isFirebaseMode && db) {
+            await deleteDoc(doc(db, "users", id));
+          } else {
+            allUsers = allUsers.filter((u) => u.id !== id);
+            saveLocalUsers();
+            renderUsers();
+          }
+          showToast(`Removed ${id}`, "info");
+        } catch (err) {
+          showToast("Failed to remove user.", "error");
+        }
+      }
+    });
+
+    // Edit Modal Handlers
+    const closeEditModal = () => document.getElementById("editModal").classList.add("hidden");
+    document.getElementById("closeEditModal").addEventListener("click", closeEditModal);
+    document.getElementById("cancelEditBtn").addEventListener("click", closeEditModal);
+
+    document.getElementById("editUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editUserIdHidden").value;
+      const name = document.getElementById("editUserName").value.trim();
+      const role = document.getElementById("editUserRole").value;
+      const permissions = Array.from(document.querySelectorAll(".edit-perm-checkbox:checked")).map((cb) => cb.value);
+
+      try {
+        if (isFirebaseMode && db) {
+          await updateDoc(doc(db, "users", id), { name, role, permissions });
+        } else {
+          const target = allUsers.find((u) => u.id === id);
+          if (target) {
+            target.name = name;
+            target.role = role;
+            target.permissions = permissions;
+            saveLocalUsers();
+            renderUsers();
+          }
+        }
+        closeEditModal();
+        showToast(`Updated ${id}`, "success");
+      } catch (err) {
+        showToast("Failed to save changes.", "error");
+      }
+    });
+  </script>
+</body>
+</html>
